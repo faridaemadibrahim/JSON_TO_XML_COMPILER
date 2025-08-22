@@ -10,3 +10,4 @@ q13 null
 q18 false
 q22 true
 q23 number
+q24 number
