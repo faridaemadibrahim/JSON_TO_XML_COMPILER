@@ -1,0 +1,12 @@
+q1 {
+q2 }
+q3 [
+q4 ]
+q5 ,
+q6 :
+q7 number
+q9 string
+q13 null
+q18 false
+q22 true
+q23 number
