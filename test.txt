@@ -1,0 +1,180 @@
+{
+  "company": {
+    "name": "Tech Solutions",
+    "founded": {
+      "@year": "2015",
+      "@country": "Egypt"
+    },
+    "employees": {
+      "employee": [
+        {
+          "@id": "1",
+          "name": "Sayed",
+          "role": "Backend Developer",
+          "skills": {
+            "skill": ["Java", "C++", "SQL"]
+          }
+        },
+        {
+          "@id": "2",
+          "name": "Omar",
+          "role": "Data Scientist",
+          "skills": {
+            "skill": ["Python", "R", "Machine Learning"]
+          }
+        }
+      ]
+    },
+    "projects": {
+      "project": [
+        {
+          "title": "AI Chatbot",
+          "status": "Ongoing"
+        },
+        {
+          "title": "E-commerce Platform",
+          "status": "Completed"
+        }
+      ]
+    }
+  }
+}
+
+-----------------------------------------
+
+{
+  "name": "Sara",
+  "age": 23,
+  "isStudent": false
+}
+
+-----------------------------------------
+
+{
+  "user": {
+    "id": 101,
+    "profile": {
+      "email": "sara@example.com",
+      "phone": null
+    }
+  }
+}
+
+---------------------------------------
+
+{
+  "order": {
+    "id": "ORD-2025-0081",
+    "createdAt": "2025-08-20T14:10:00Z",
+    "customer": {
+      "name": "Sara Ibrahim",
+      "email": "sara@example.com",
+      "verified": true
+    },
+    "items": [
+      { "sku": "BK-001", "name": "Clean Code", "qty": 1, "price": 550.0 },
+      { "sku": "USB-16", "name": "USB Drive 16GB", "qty": 2, "price": 120.5 }
+    ],
+    "shipping": {
+      "method": "Aramex",
+      "address": {
+        "line1": "12 Street 9",
+        "city": "Cairo",
+        "zip": "11511"
+      },
+      "cost": 75
+    },
+    "notes": null,
+    "paid": true,
+    "total": 866.0
+  }
+}
+
+
+--------------------------
+[
+  {
+    "id": 1,
+    "name": "Ali Hassan",
+    "dept": "IT",
+    "skills": ["C++", "Go", "Kubernetes"],
+    "active": true
+  },
+  {
+    "id": 2,
+    "name": "Mona Adel",
+    "dept": "HR",
+    "skills": [],
+    "active": false
+  },
+  {
+    "id": 3,
+    "name": "Nour Samir",
+    "dept": "Finance",
+    "skills": ["Excel", "PowerBI"],
+    "active": true
+  }
+]
+
+
+
+----------------
+
+{
+  "employees": [
+    { "name": "Ali", "dept": "IT" },
+    { "name": "Mona", "dept": "HR" }
+  ]
+}
+
+------------------
+{
+  "mixed": [1, "two", true, null, {"k": 5}, [9,8]]
+}
+
+--------------
+
+{
+  "emptyObj": {},
+  "emptyArr": []
+}
+----
+UNVALID JSON 
+
+
+{
+  name: "Sara",
+  age: 23
+}
+
+
+-----
+{
+  'city': 'Cairo', // comment
+  "pop": 20000000
+}
+
+
+-----
+{
+  "ok": 01,
+  "bad": NaN
+}
+
+
+----
+{
+  "list": [1, 2, 3
+}
+
+
+----------------
+{
+  "project": "Compiler",
+  "tasks": [
+    { "id": 1, "title": "Scanner", "done": true },
+    { "id": 2, "title": "Parser", "done": false },
+  ],
+  "owner": "Sara"
+}
+
