@@ -67,7 +67,7 @@ public class gui extends javax.swing.JFrame {
         jButton1.setBorderPainted(false);
         jButton1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton1ActionPerformed(evt);
+                jsontoxml(evt);
             }
         });
 
@@ -76,18 +76,21 @@ public class gui extends javax.swing.JFrame {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(jLabel1, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addContainerGap(46, Short.MAX_VALUE)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                        .addComponent(jLabel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jScrollPane2, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.PREFERRED_SIZE, 508, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                        .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 508, Short.MAX_VALUE)))
-                .addGap(46, 46, 46))
             .addGroup(layout.createSequentialGroup()
-                .addGap(198, 198, 198)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(44, 44, 44)
+                        .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 508, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(32, 32, 32)
+                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 508, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 61, Short.MAX_VALUE)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 508, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 508, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(66, 66, 66))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(473, 473, 473)
                 .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
@@ -97,67 +100,88 @@ public class gui extends javax.swing.JFrame {
                 .addContainerGap()
                 .addComponent(jLabel1)
                 .addGap(36, 36, 36)
-                .addComponent(jLabel2)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 129, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel2)
+                    .addComponent(jLabel3))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 468, Short.MAX_VALUE)
+                    .addComponent(jScrollPane1))
                 .addGap(18, 18, 18)
-                .addComponent(jLabel3)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 129, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 36, Short.MAX_VALUE)
                 .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 33, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(24, 24, 24))
+                .addGap(23, 23, 23))
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        String json = jsoncontent.getText();
-        try {
-            // Save JSON to the expected input file
-            File jsonFile = new File("json.txt");
-            FileWriter fw = new FileWriter(jsonFile);
-            fw.write(jsoncontent.getText());
-            fw.close();
+    private void jsontoxml(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jsontoxml
+    SwingWorker<String, Void> worker = new SwingWorker<String, Void>() {
+      @Override
+      protected String doInBackground() throws Exception {
+          try {
+              File jsonFile = new File("json.txt");
+              FileWriter fw = new FileWriter(jsonFile);
+              fw.write(jsoncontent.getText());
+              fw.close();
+              System.out.println("JSON file written");
 
-            // Use absolute path or ensure main.exe is in working directory
-            ProcessBuilder pb = new ProcessBuilder("main.exe", "json.txt");
-            pb.directory(new File(".")); // Set working directory
-            pb.redirectErrorStream(true);
+              ProcessBuilder pb = new ProcessBuilder("main.exe");
+              pb.directory(new File("."));
+              pb.redirectErrorStream(true);
+              System.out.println("Starting main.exe from: " + new File(".").getAbsolutePath());
 
-            Process process = pb.start();
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream()));
-            StringBuilder result = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                result.append(line).append("\n");
-            }
+              Process process = pb.start();
 
-            int exitCode = process.waitFor();
-            if (exitCode == 0) {
-                // Read the generated XML file
-                File xmlFile = new File("xml.txt");
-                if (xmlFile.exists()) {
-                    Scanner scanner = new Scanner(xmlFile);
-                    StringBuilder xmlContent = new StringBuilder();
-                    while (scanner.hasNextLine()) {
-                        xmlContent.append(scanner.nextLine()).append("\n");
-                    }
-                    scanner.close();
-                    xmlcontent.setText(xmlContent.toString());
-                } else {
-                    xmlcontent.setText("XML file not generated");
+              BufferedReader reader = new BufferedReader(
+                      new InputStreamReader(process.getInputStream()));
+              StringBuilder result = new StringBuilder();
+              String line;
+              while ((line = reader.readLine()) != null) {
+                  result.append(line).append("\n");
+//                  System.out.println("Process output: " + line);
+              }
+
+              int exitCode = process.waitFor();
+              System.out.println("Exit code: " + exitCode);
+
+              if (exitCode == 0) {
+                  File xmlFile = new File("xml.txt");
+                  if (xmlFile.exists()) {
+                      System.out.println("XML file found");
+                      Scanner scanner = new Scanner(xmlFile);
+                      StringBuilder xmlContent = new StringBuilder();
+                      while (scanner.hasNextLine()) {
+                          xmlContent.append(scanner.nextLine()).append("\n");
+                      }
+                      scanner.close();
+                      return xmlContent.toString();
+                  } else {
+                      return "XML file not generated - file doesn't exist";
+                  }
+              } else {
+                  return "Error in conversion. Exit code: " + exitCode + "\n" + result.toString();
+              }
+          } catch (Exception e) {
+              e.printStackTrace();
+              throw e;
+          }
+      }
+
+            @Override
+            protected void done() {
+                try {
+                    String result = get();
+                    System.out.println(" Success ");
+                    xmlcontent.setText(result);
+                } catch (Exception ex) {
+                    xmlcontent.setText("Exception: " + ex.getMessage());
+                    ex.printStackTrace();
                 }
-            } else {
-                xmlcontent.setText("Error in conversion. Exit code: " + exitCode + "\n" + result.toString());
             }
-        } catch (Exception ex) {
-            xmlcontent.setText("Exception: " + ex.getMessage());
-            ex.printStackTrace();
-        }
-    }//GEN-LAST:event_jButton1ActionPerformed
+        };
+        worker.execute();
+    }//GEN-LAST:event_jsontoxml
 
     /**
      * @param args the command line arguments

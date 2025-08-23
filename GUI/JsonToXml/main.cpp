@@ -8,68 +8,146 @@
 #include <sstream>
 #include <algorithm>
 #include <stack>
-#include <cctype>
 using namespace std;
 
-bool valid = true;
-
+bool validtokens = true;
 // Scanner
-struct TokenRule {
-    string name;
-    regex pattern;
+struct Transition{
+    string curstate;
+    char alpha;
+    string nextstate;
 };
-vector<TokenRule> loadTokenRules(const string& filename) {
-    vector<TokenRule> rules;
-    ifstream file(filename);
-    string name, pattern;
+class Scannar{
+    private:
+    vector<string> states;
+    vector<char> alphabet;
+    vector<string> finals;
+    string start_state,error_state,current_state,previous_state;
+    vector<Transition> transition;
+    map<string,string> tokens;
 
-    while (file >> name) {
-        file >> ws;
-        getline(file, pattern);
-        rules.push_back({name, regex(pattern)});
-    }
+    public:
+    // Constructor
+    Scannar(string stat,string alph,string trans,string tok){
+        // Open files
+        ifstream instates(stat),inalphabet(alph),intransition(trans),intekens(tok);
+        string line;
 
-    return rules;
-}
-void scanInput(const string& inputFilename, const vector<TokenRule>& rules, const string& outputFilename) {
-    ifstream input(inputFilename);
-    ofstream output(outputFilename);
-    string line;
-    int lineNum = 1;
-    bool errorFound = false;
-
-    while (getline(input, line)) {
-        size_t i = 0;
-        while (i < line.size()) {
-            bool matched = false;
-            for (const auto& rule : rules) {
-                smatch match;
-                string substr = line.substr(i);
-                if (regex_search(substr, match, rule.pattern) && match.position() == 0) {
-                    if (rule.name != "WHITESPACE") {
-                        output << rule.name << " " << match.str() << endl;
-                    }
-                    i += match.length();
-                    matched = true;
-                    break;
-                }
-            }
-            if (!matched) {
-                output << "ERROR: Unknown token at line " << lineNum << " near: " << line[i] << endl;
-                errorFound = true;
-                break;
+        // Read all states
+        if(getline(instates,line)){
+            stringstream ss(line);
+            string state;
+            while (getline(ss, state, ',')) {
+                states.push_back(state);
             }
         }
-        if (errorFound) break;
-        lineNum++;
-    }
+        // Read start state
+        if (getline(instates, start_state));
+        // Read final states
+        if (getline(instates, line)){
+            stringstream ss(line);
+            string state;
+            while (getline(ss, state, ',')) {
+                finals.push_back(state);
+            }
+        }
+        // Read error state
+        if (getline(instates, error_state));
+        // Read alphabet
+        if(getline(inalphabet,line)){
+            stringstream ss(line);
+            char symbol;
+            while (ss >> symbol) {
+                alphabet.push_back(symbol);
+            }
+        }
 
-    if (!errorFound) {
-        cout << "ACCEPTED" << endl;
-    } else {
-        valid = false;
+        // Read transitions
+        while (getline(intransition, line)) {
+            stringstream ss(line);
+            string cur, next;
+            char input;
+            ss >> cur >> input >> next;
+            transition.push_back({cur, input, next});
+        }
+
+        // Read tokens
+        while(getline(intekens,line)){
+            stringstream ss(line);
+            string key, value;
+            ss >> key >> value;
+            tokens[key] = value;
+        }
+        instates.close();
+        inalphabet.close();
+        intransition.close();
+        intekens.close();
     }
-}
+    // Scannar start
+    void scan(string infile,string outfile){
+        ifstream in(infile);
+        ofstream out(outfile);
+        current_state=start_state;
+        char c;
+        string token="",next_state;
+        bool rollback = false;
+        while(rollback || in>>c){
+            if(rollback){
+               rollback = false;
+            }
+            previous_state=current_state;
+            next_state=getstate(previous_state,c);
+            if(next_state != error_state){
+                current_state=next_state;
+                token+=c;
+            } else {
+                rollback = true;
+                if(find(finals.begin(), finals.end(), previous_state)!=finals.end()){
+                    if(tokens.count(previous_state)){
+                        out<<tokens[previous_state]<<" "<<token<<endl;
+                    } else {
+                        out<<c<<" error unknown token!"<<endl;
+                        validtokens=false;
+                        return;
+                    }
+                } else {
+                    out<<c<<" error unknown token!"<<endl;
+                    validtokens=false;
+                    return;
+                }
+                token="";
+                current_state=start_state;
+            }
+
+        }
+        if (!token.empty()) {
+            if (find(finals.begin(), finals.end(), current_state) != finals.end()) {
+                if (tokens.count(current_state)) {
+                    out << token << " " << tokens[current_state] << endl;
+                } else {
+                    out << token << " error unknown token!" << endl;
+                    validtokens=false;
+                    return;
+                }
+            } else {
+                out << token << " error unknown token!" << endl;
+                validtokens=false;
+                return;
+            }
+        }
+        in.close();
+        out.close();
+    }
+    // Get next state based on input
+    string getstate(string state,char input){
+        for (const auto& trans : transition) {
+            if (trans.curstate == state && trans.alpha == input) {
+                return trans.nextstate;
+            }
+        }
+        return error_state;
+    }
+};
 
 // create first and follow files
 map<string, vector<vector<string>>> grammarr;
@@ -395,226 +473,138 @@ public:
     }
 };
 
-// parser LL-1
-class LL1_parser{
-    private:
-    Grammar grammar;
-    stack<string> tokens, temp_stack;
-    string startsymbol="";
-    vector<Predictive_table> predictive_table;
 
-    public:
-    LL1_parser(string inp, string inpre, string grm){
-        read_input(inp);
-        read_predictive_table(inpre);
-        read_grammar(grm);
+// ll1 parser
+vector<string> readTokens(const string& filename) {
+    vector<string> tokens;
+    ifstream tokenFile(filename);
+    string line;
+
+    while (getline(tokenFile, line)) {
+
+        stringstream ss(line);
+        string type;
+        ss >> type;
+        tokens.push_back(type);
     }
-    void read_input(string inp){
-        ifstream in(inp);
-        if (!in) {
-            cerr << "error" << endl;
-            return;
-        }
-        string line;
-        vector<string> tokens1;
-        while(getline(in,line)){
-            stringstream s(line);
-            string token;
-            s>>token;
-            tokens1.push_back(remove_spaces(token));
-        }
-        tokens.push("$");
-        for (int i = tokens1.size() - 1; i >= 0; --i){
-            cout << "Pushed token: " << remove_spaces(tokens1[i]) << endl;
-            tokens.push(remove_spaces(tokens1[i]));
-        }
-        cout << "tokens stack" << endl;
-        print_stack(tokens);
-        in.close();
+
+    tokens.push_back("$");
+
+    tokenFile.close();
+    return tokens;
+}
+
+map<string, map<string, vector<string>>> parsingTable;
+set<string> nonTerminalsSet;
+set<string> terminalsSet;
+
+// Load parsing table from file
+void loadParsingTable(const string &filename) {
+    ifstream PTFile(filename);
+    if (!PTFile.is_open()) {
+        cerr << "Error: cannot open parsing table file\n";
+        return;
     }
-    void read_predictive_table(string inpre){
-        ifstream inpredictivetable(inpre);
-        if (!inpredictivetable) {
-            cerr << "error" << endl;
-            return;
+
+    string line;
+    while (getline(PTFile, line)) {
+
+        stringstream ss(line);
+        string nonTerminal, lookahead;
+        ss >> nonTerminal >> lookahead;
+
+
+        nonTerminalsSet.insert(nonTerminal);
+        terminalsSet.insert(lookahead);
+
+        vector<string> production;
+        string symbol;
+        while (ss >> symbol) {
+            if (symbol == "e") continue; 
+            production.push_back(symbol);
+
+            if (isupper(symbol[0]))  
+                nonTerminalsSet.insert(symbol);   
+            else  
+                terminalsSet.insert(symbol);
         }
-        string line;
-        set<pair<string, string>> rules_check;
-        if(getline(inpredictivetable,line)){
-            startsymbol = remove_spaces(line);
-            cout << "Start symbol: " << startsymbol << endl;
-        }
-        while(getline(inpredictivetable,line)){
-            stringstream ss(line);
-            string nonterminal,first,rule;
-            ss>>nonterminal>>first;
-            getline(ss,rule);
-            nonterminal = remove_spaces(nonterminal);
-            first = remove_spaces(first);
-            if (rules_check.count({nonterminal, first})) {
-                cerr << "Error: Conflict in parse table at (" << nonterminal << "," << first << ")" << endl;
-                exit(1);
-            }
-            rules_check.insert({nonterminal, first});
-            predictive_table.push_back({nonterminal, first, rule});
-        }
-        inpredictivetable.close();
+
+        parsingTable[nonTerminal][lookahead] = production;
     }
-    void read_grammar(string grm) {
-        ifstream ingrammar(grm);
-        if (!ingrammar) {
-            cerr << "Error opening grammar.txt!" << endl;
-            return;
+
+    PTFile.close();
+}
+
+bool parse(vector<string> &tokens ,map<string, map<string, vector<string>>> parsingTable)
+{
+    stack<string> st;
+    st.push("$");
+    st.push("Json");
+
+    int i = 0; 
+    string lookahead = tokens[i];
+
+    bool valid=false;
+    
+
+    while(!st.empty())
+    {
+        string top =st.top();
+        st.pop();
+        if(top=="$")
+        {
+            if(lookahead=="$")
+            {
+                valid = true;
+                break;
+            }
+            else
+            {
+                cout << "Error: extra input after $: " << lookahead << endl;
+                valid = false;
+                break;
+            }
+            
         }
 
-        string line;
-        if (getline(ingrammar, line)) {
-            stringstream s(line);
-            string terminal;
-            while (s>>terminal) {
-                grammar.terminals.push_back(remove_spaces(terminal));
+        if(terminalsSet.count(top))
+        {
+            if(lookahead==top)
+            {
+                i++;
+                lookahead=tokens[i];
+            }
+            else
+            {
+                cout << "Error: expected " << top << " but found " << lookahead << endl;
+                valid = false;
+                break;
             }
         }
-
-        if (getline(ingrammar, line)) {
-            stringstream s(line);
-            string nonterminal;
-            while (s>>nonterminal) {
-                grammar.nonterminals.push_back(remove_spaces(nonterminal));
-            }
-        }
-
-        if (getline(ingrammar, line)) {
-            grammar.startsymbol = remove_spaces(line);
-        }
-
-        while (getline(ingrammar, line)) {
-            stringstream s(line);
-            string nonterminal;
-            s >> nonterminal;
-            string rule;
-            vector<string> rules;
-            while (getline(s, rule, '|')) {
-                rules.push_back(trim(rule));
-            }
-            grammar.production_rules[remove_spaces(nonterminal)] = rules;
-        }
-        ingrammar.close();
-    }
-    void check_parser(string outp){
-        ofstream out(outp);
-        if (!out) {
-            cerr << "error" << endl;
-            return;
-        }
-        temp_stack.push("$");
-        temp_stack.push(startsymbol);
-        while(temp_stack.top()!="$"){
-            string top_r=temp_stack.top();
-            string top_i=tokens.top();
-            cout << "Top of stack: " << top_r << ", Current token: " << top_i << endl;
-
-            if(is_terminal(top_r)){
-                if(top_r==top_i){
-                    temp_stack.pop();
-                    tokens.pop();
-                } else{
-                    return;
+        else if (parsingTable.count(top) && parsingTable.at(top).count(lookahead))
+        {
+            
+            vector<string> rule = parsingTable.at(top).at(lookahead);
+            for (int j = rule.size() - 1; j >= 0; j--) {
+                if (rule[j] != "e") { 
+                    st.push(rule[j]);
                 }
-            } else if(is_nonterminal(top_r)){
-                string rule;
-                string nonterm = top_r;
-                rule = get_rule(nonterm,top_i);
-                if(rule!=""){
-                    temp_stack.pop();
-                    vector<string> srules=split_rule(rule);
-                    for (int i = srules.size() - 1; i >= 0; --i){
-                        temp_stack.push(remove_spaces(srules[i]));
-                    }
-                } else{
-                    return;
-                }
-                print_stack(tokens);
-                print_stack(temp_stack);
-            } else if(top_r=="e"){
-                temp_stack.pop();
-                print_stack(tokens);
-                print_stack(temp_stack);
-            } else {
-                return;
             }
         }
-        if(tokens.top()=="$"&&temp_stack.top()=="$"){
-            out<<"accepted!!\n";
-            cout <<"accepted!!\n";
-        } else {
+        else {
+            cout << "Error: no rule for " << top << " with lookahead " << lookahead << endl;
             valid = false;
-            out<<"not accepted!!";
-            cout<<"not accepted!!";
+            break;
         }
-        out.close();
-    }
-    bool is_terminal(string term){
-        for(string t : grammar.terminals){
-            if(term == t){
-                return true;
-            }
-        }
-        return false;
-    }
-    bool is_nonterminal(string nterm){
-        for(string t : grammar.nonterminals){
-            if(nterm == t){
-                return true;
-            }
-        }
-        return false;
-    }
-    string get_rule(string nonterminal,string terminal){
-        for(Predictive_table t : predictive_table){
-            if(t.nonterminal==nonterminal&&t.first==terminal){
-                cout << "Matched Rule: " << t.rule << " for " << nonterminal << "," << terminal << endl;
-                return t.rule;
-            }
-        }
-        cout << "No rule found for: " << nonterminal << "," << terminal << endl;
-        return "";
-    }
-    vector<string> split_rule(const string& rule) {
-        stringstream ss(rule);
-        string sym;
-        vector<string> result;
-        while (ss >> sym) result.push_back(sym);
-        return result;
-    }
-    string remove_spaces(const string& str) {
-        string result = "";
-        for (char c : str) {
-            if (c != ' ')
-                result += c;
-        }
-        return result;
-    }
-    void print_stack(stack<string> s) {
-        vector<string> temp;
-        while (!s.empty()) {
-            temp.push_back(s.top());
-            s.pop();
-        }
-        for (int i = temp.size()-1; i >= 0; --i) {
-            cout << temp[i] << " ";
-        }
-        cout << endl;
-    }
-    string trim(const string& str) {
-        size_t first = str.find_first_not_of(" \t");
-        if (first == string::npos)
-            return "";
 
-        size_t last = str.find_last_not_of(" \t");
-        return str.substr(first, last - first + 1);
+
+
     }
-};
+    
+    return valid;
+}
+
+
 
 // JSON file to XML file
 string indent(int level) {
@@ -719,34 +709,11 @@ string parseJSONtoXML(stringstream& ss, int level, const string& currentTag) {
 
 
 
-int main(int argc, char* argv[]) {
-    string inputFile = "json.txt"; // default
-    
-    if (argc > 1) { 
-        inputFile = argv[1];
-    }
+int main() {
+    Scannar scanner("states.txt", "ahphabet.txt", "transition.txt", "tokens.txt");
+    scanner.scan("json.txt", "scanner_output.txt");
+    cout << "Scanning complete. Check scanner_output.txt" << endl;
 
-    // Check required files exist
-    vector<string> requiredFiles = {"tokens.txt", "grammar.txt"};
-    for (const string& file : requiredFiles) {
-        ifstream check(file);
-        if (!check) {
-            cerr << "Error: Required file '" << file << "' not found!" << endl;
-            return 1;
-        }
-        check.close();
-    }
-
-    // Check input file exists
-    ifstream checkInput(inputFile);
-    if (!checkInput) {
-        cerr << "Error: Input file '" << inputFile << "' not found!" << endl;
-        return 1;
-    }
-    checkInput.close();
-
-    vector<TokenRule> rules = loadTokenRules("tokens.txt");
-    scanInput(inputFile, rules, "scanner_output.txt");
 
     readGrammar("grammar.txt");
     computeFirst();
@@ -758,30 +725,49 @@ int main(int argc, char* argv[]) {
     ParsingTable tab1("first.txt", "follow.txt", "grammar.txt");
     tab1.build_parsing_table("parse_table.txt");
     cout << "parsing table is done!" << endl;
+    cout<<"\n\n\n";
 
-    LL1_parser pars("scanner_output.txt","parse_table.txt","grammar.txt");
-    pars.check_parser("output.txt");
+    
+    if (validtokens)
+    {
+        cout<<"Valid tokens "<<endl;
 
-    if (valid) {
-        ifstream input(inputFile);
-        if (!input) {
-            cerr << "Error: " << inputFile << " not found\n";
-            return 1;
+        vector<string> tokens= readTokens("scanner_output.txt");
+        loadParsingTable("parse_table.txt");
+        bool result=parse(tokens,parsingTable);
+        
+        cout<<".............";
+        if(result)
+        {
+            cout<<"ACCEPTED  Json code by ll1 parser\n";
+            ifstream input("json.txt");
+            if (!input)
+            {
+                cerr << " Error: input.json not found\n";
+                return 1;
+            }
+            
+            stringstream buffer;
+            buffer << input.rdbuf();
+            input.close();
+            
+            string xml = parseJSONtoXML(buffer, 0, "root");
+            
+            cout << xml;
+            
+            ofstream output("xml.txt");
+            output << xml;
+            output.close();
         }
-
-        stringstream buffer;
-        buffer << input.rdbuf();
-        input.close();
-
-        string xml = parseJSONtoXML(buffer, 0, "root");
-
-        cout << xml;
-
-        ofstream output("xml.txt");
-        output << xml;
-        output.close();
+        else
+        {
+            cout<<"REJECTED Json code";
+        }
     }
-
-    // Removed system("pause") to prevent crashes
+    else
+     {
+        cout<<"INVALID TOKENS"<<endl;
+     }
+     
     return 0;
 }
