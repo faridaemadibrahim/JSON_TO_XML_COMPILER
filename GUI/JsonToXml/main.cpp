@@ -761,12 +761,18 @@ int main() {
         }
         else
         {
-            cout<<"REJECTED Json code";
+            // cout<<"REJECTED Json code";
+            ofstream output("xml.txt");
+            output << "REJECTED Json code";
+            output.close();
         }
     }
     else
      {
-        cout<<"INVALID TOKENS"<<endl;
+            ofstream output("xml.txt");
+            output << "INVALID TOKENS";
+            output.close();
+        // cout<<"INVALID TOKENS"<<endl;
      }
      
     return 0;
