@@ -2,7 +2,7 @@
   "company": {
     "name": "Tech Solutions",
     "founded": {
-      "@year": "2015",
+      "@year": -2015,
       "@country": "Egypt"
     },
     "employees": {

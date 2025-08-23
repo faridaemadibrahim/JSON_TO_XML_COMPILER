@@ -11,7 +11,7 @@ string "founded"
 { {
 string "@year"
 : :
-string "2015"
+number -2015
 , ,
 string "@country"
 : :
